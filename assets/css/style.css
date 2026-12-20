@@ -2839,3 +2839,76 @@ textarea.form-input {
     align-items: flex-start;
   }
 }
+
+/* ==========================================================================
+   PWA Install Floating Pill
+   ========================================================================== */
+.pwa-install-wrap {
+  position: fixed;
+  bottom: 22px;
+  right: 22px;
+  z-index: 2500;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px 6px 14px;
+  border-radius: var(--radius-pill);
+  background: rgba(6, 26, 36, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1.2px solid var(--border-bright);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.6), 0 0 20px rgba(20, 250, 248, 0.22);
+  opacity: 0;
+  transform: translateY(16px);
+  pointer-events: none;
+  transition: opacity 280ms var(--ease-out-expo), transform 280ms var(--ease-out-expo);
+}
+
+.pwa-install-wrap.visible {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.pwa-install-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: none;
+  border: 0;
+  color: var(--text-primary);
+  font-family: var(--font-main);
+  font-size: 0.84rem;
+  font-weight: 500;
+  cursor: pointer;
+  padding: 4px 6px;
+}
+
+.pwa-install-btn svg {
+  color: var(--cyan);
+  flex-shrink: 0;
+}
+
+.pwa-install-btn:hover {
+  color: var(--cyan);
+}
+
+.pwa-install-dismiss {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-muted);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  font-size: 0.95rem;
+  line-height: 1;
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.pwa-install-dismiss:hover {
+  background: rgba(20, 250, 248, 0.18);
+  color: var(--text-primary);
+}
