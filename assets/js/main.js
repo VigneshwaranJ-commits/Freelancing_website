@@ -719,11 +719,14 @@ function showToast(message) {
 }
 
 function initContactForms() {
+  const WHATSAPP_NUMBER = '917845488701';
+
   document.querySelectorAll('[data-contact-form]').forEach((form) => {
     form.addEventListener('submit', (e) => {
       e.preventDefault();
       const name = form.querySelector('[name="name"]')?.value.trim();
       const email = form.querySelector('[name="email"]')?.value.trim();
+      const subject = form.querySelector('[name="subject"]')?.value.trim();
       const message = form.querySelector('[name="message"]')?.value.trim();
 
       if (!name || !email || !message || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -731,23 +734,124 @@ function initContactForms() {
         return;
       }
 
+      const lines = [
+        'Hello Vigneshwaran,',
+        '',
+        '*New Portfolio Contact Message*',
+        `*Name:* ${name}`,
+        `*Email:* ${email}`
+      ];
+      if (subject) {
+        lines.push(`*Project Type:* ${subject}`);
+      }
+      lines.push('*Message:*', message);
+
+      const whatsappUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join('\n'))}`;
+
       const submitBtn = form.querySelector('button[type="submit"]');
       const originalHTML = submitBtn?.innerHTML;
       if (submitBtn) {
         submitBtn.disabled = true;
-        submitBtn.innerHTML = '<span>Sending...</span>';
+        submitBtn.innerHTML = '<span>✓ Opening WhatsApp...</span>';
+        setTimeout(() => {
+          submitBtn.disabled = false;
+          submitBtn.innerHTML = originalHTML;
+        }, 2200);
       }
 
-      setTimeout(() => {
-        if (submitBtn) {
-          submitBtn.disabled = false;
-          submitBtn.innerHTML = '<span>✓ Message Sent!</span>';
-          setTimeout(() => { submitBtn.innerHTML = originalHTML; }, 2200);
-        }
-        form.reset();
-        showToast(`Thanks, ${name}! Your message has been received.`);
-      }, 650);
+      const popup = window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
+      if (!popup) {
+        window.location.href = whatsappUrl;
+      }
+
+      form.reset();
+      showToast(
+        navigator.onLine
+          ? `Opening WhatsApp to send your message, ${name}!`
+          : `Opening WhatsApp with your message, ${name}. Send once online.`
+      );
     });
+  });
+}
+
+/* ==========================================================================
+   10. Progressive Web App (Service Worker, Offline Toast & Install Prompt)
+   ========================================================================== */
+function initPWA() {
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js', { scope: './' }).catch((err) => {
+        console.warn('Service worker registration failed:', err);
+      });
+    });
+  }
+
+  window.addEventListener('offline', () => {
+    showToast('You are offline. Cached pages remain available.');
+  });
+
+  window.addEventListener('online', () => {
+    showToast('Back online!');
+  });
+
+  let deferredPrompt = null;
+  let installWrap = null;
+
+  const hideInstallBanner = () => {
+    if (installWrap) {
+      installWrap.classList.remove('visible');
+    }
+  };
+
+  window.addEventListener('beforeinstallprompt', (event) => {
+    event.preventDefault();
+    deferredPrompt = event;
+
+    if (sessionStorage.getItem('pwaInstallDismissed') === '1') return;
+
+    if (!installWrap) {
+      installWrap = document.createElement('div');
+      installWrap.className = 'pwa-install-wrap';
+      installWrap.innerHTML = `
+        <button type="button" class="pwa-install-btn" aria-label="Install portfolio app">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" width="17" height="17" aria-hidden="true">
+            <path d="M12 3v12m0 0l-4-4m4 4l4-4" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke-linecap="round"/>
+          </svg>
+          <span>Install App</span>
+        </button>
+        <button type="button" class="pwa-install-dismiss" aria-label="Dismiss install prompt">×</button>
+      `;
+
+      const installBtn = installWrap.querySelector('.pwa-install-btn');
+      const dismissBtn = installWrap.querySelector('.pwa-install-dismiss');
+
+      installBtn?.addEventListener('click', async () => {
+        if (!deferredPrompt) return;
+        deferredPrompt.prompt();
+        try {
+          await deferredPrompt.userChoice;
+        } finally {
+          deferredPrompt = null;
+          hideInstallBanner();
+        }
+      });
+
+      dismissBtn?.addEventListener('click', () => {
+        sessionStorage.setItem('pwaInstallDismissed', '1');
+        hideInstallBanner();
+      });
+
+      document.body.appendChild(installWrap);
+    }
+
+    requestAnimationFrame(() => installWrap.classList.add('visible'));
+  });
+
+  window.addEventListener('appinstalled', () => {
+    deferredPrompt = null;
+    hideInstallBanner();
+    showToast('App installed! You can now use this site offline.');
   });
 }
 
@@ -836,6 +940,7 @@ function bootstrap() {
   initPortfolioModal();
   initFiltersAndFAQ();
   initContactForms();
+  initPWA();
 }
 
 if (document.readyState === 'loading') {
