@@ -1,0 +1,33 @@
+{
+  "name": "Vigneshwaran J | Full Stack Developer",
+  "short_name": "Vigneshwaran J",
+  "description": "Portfolio of Vigneshwaran J — Full Stack Developer specializing in modern, responsive, and secure web applications.",
+  "id": "./index.html",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#020c11",
+  "theme_color": "#020c11",
+  "orientation": "any",
+  "categories": ["portfolio", "developer", "technology"],
+  "icons": [
+    {
+      "src": "assets/icons/icon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icons/icon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icons/icon-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
