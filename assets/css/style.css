@@ -3231,3 +3231,42 @@ textarea.form-input {
   0% { transform: scale(0.8); opacity: 0.95; }
   100% { transform: scale(1.65); opacity: 0; }
 }
+
+/* ==========================================================================
+   Services Fiverr Order CTA Card
+   ========================================================================== */
+.fiverr-cta-wrap {
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.fiverr-cta-card {
+  text-align: center;
+  padding: 36px 32px;
+}
+
+.fiverr-cta-card h3 {
+  font-size: clamp(1.35rem, 2.6vw, 1.75rem);
+  font-weight: 700;
+  color: #ffffff;
+  margin-bottom: 12px;
+}
+
+.fiverr-cta-copy {
+  max-width: 600px;
+  margin: 0 auto 24px;
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+  line-height: 1.65;
+}
+
+.fiverr-cta-actions {
+  display: flex;
+  justify-content: center;
+}
+
+@media (max-width: 640px) {
+  .fiverr-cta-card {
+    padding: 26px 18px;
+  }
+}
