@@ -3,7 +3,7 @@
    Provides full offline support for all pages, styles, scripts, icons & media
    ========================================================================== */
 
-const CACHE_VERSION = 'vw-portfolio-v3';
+const CACHE_VERSION = 'vw-portfolio-v4';
 const PRECACHE_NAME = `${CACHE_VERSION}-precache`;
 const RUNTIME_NAME = `${CACHE_VERSION}-runtime`;
 
