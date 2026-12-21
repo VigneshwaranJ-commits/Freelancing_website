@@ -726,8 +726,238 @@ function showToast(message) {
   window.__toastTimer = setTimeout(() => toast.classList.remove('show'), 4200);
 }
 
+function triggerPaperBoom(senderName = '') {
+  if (!prefersReducedMotion) {
+    const canvas = document.createElement('canvas');
+    canvas.className = 'paper-boom-canvas';
+    canvas.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(canvas);
+
+    const ctx = canvas.getContext('2d');
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const resize = () => {
+      canvas.width = window.innerWidth * dpr;
+      canvas.height = window.innerHeight * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resize();
+
+    const colors = [
+      '#14faf8',
+      '#25fffc',
+      '#ffffff',
+      '#ffd166',
+      '#ff5d8f',
+      '#38bdf8',
+      '#a78bfa'
+    ];
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const pieces = [];
+
+    const spawnBurst = (originX, originY, count, angleMin, angleMax, speedMin, speedMax) => {
+      for (let i = 0; i < count; i += 1) {
+        const angle = angleMin + Math.random() * (angleMax - angleMin);
+        const speed = speedMin + Math.random() * (speedMax - speedMin);
+        pieces.push({
+          x: originX,
+          y: originY,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          w: 7 + Math.random() * 8,
+          h: 4 + Math.random() * 7,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rotation: Math.random() * Math.PI * 2,
+          rotSpeed: (Math.random() - 0.5) * 0.24,
+          tilt: Math.random() * Math.PI * 2,
+          tiltSpeed: 0.08 + Math.random() * 0.14,
+          drag: 0.975 + Math.random() * 0.015,
+          gravity: 0.22 + Math.random() * 0.14,
+          sway: Math.random() * Math.PI * 2,
+          alpha: 1,
+          ribbon: Math.random() > 0.72
+        });
+      }
+    };
+
+    // Center boom + dual side paper cannons
+    spawnBurst(w * 0.5, h * 0.45, 70, -Math.PI, Math.PI, 4, 15);
+    spawnBurst(w * 0.08, h * 0.85, 45, -Math.PI * 0.46, -Math.PI * 0.16, 10, 21);
+    spawnBurst(w * 0.92, h * 0.85, 45, -Math.PI * 0.84, -Math.PI * 0.54, 10, 21);
+
+    let frame = 0;
+    const render = () => {
+      frame += 1;
+      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+
+      let alive = 0;
+      for (const p of pieces) {
+        p.vx *= p.drag;
+        p.vy = p.vy * p.drag + p.gravity;
+        p.sway += 0.09;
+        p.x += p.vx + Math.sin(p.sway) * 0.9;
+        p.y += p.vy;
+        p.rotation += p.rotSpeed;
+        p.tilt += p.tiltSpeed;
+
+        if (frame > 95) {
+          p.alpha = Math.max(0, p.alpha - 0.016);
+        }
+
+        if (p.alpha > 0.01 && p.y < window.innerHeight + 60) {
+          alive += 1;
+          ctx.save();
+          ctx.globalAlpha = p.alpha;
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rotation);
+          ctx.scale(1, Math.cos(p.tilt));
+          ctx.fillStyle = p.color;
+          if (p.ribbon) {
+            ctx.fillRect(-p.w * 0.7, -p.h * 0.3, p.w * 1.4, p.h * 0.6);
+          } else {
+            ctx.fillRect(-p.w * 0.5, -p.h * 0.5, p.w, p.h);
+          }
+          ctx.restore();
+        }
+      }
+
+      if (alive > 0 && frame < 220) {
+        requestAnimationFrame(render);
+      } else {
+        window.removeEventListener('resize', resize);
+        canvas.remove();
+      }
+    };
+
+    window.addEventListener('resize', resize, { passive: true });
+    requestAnimationFrame(render);
+  }
+
+  // Celebration overlay card
+  const existing = document.getElementById('boomCelebration');
+  if (existing) existing.remove();
+
+  const overlay = document.createElement('div');
+  overlay.id = 'boomCelebration';
+  overlay.className = 'boom-celebration';
+  overlay.setAttribute('role', 'dialog');
+  overlay.setAttribute('aria-modal', 'true');
+  overlay.setAttribute('aria-labelledby', 'boomTitle');
+
+  const safeName = senderName
+    ? senderName.replace(/[&<>"']/g, (ch) => (
+      { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]
+    ))
+    : '';
+
+  overlay.innerHTML = `
+    <div class="boom-card">
+      <div class="boom-badge" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" width="34" height="34">
+          <path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <h3 class="boom-title" id="boomTitle">Your Message Is <span>Received!</span></h3>
+      <p class="boom-text">
+        ${safeName ? `Thank you, <strong>${safeName}</strong>! ` : 'Thank you! '}Your message has been received via WhatsApp. I will reply shortly.
+      </p>
+      <button type="button" class="btn btn-primary boom-close-btn">Awesome!</button>
+    </div>
+  `;
+
+  document.body.appendChild(overlay);
+  requestAnimationFrame(() => overlay.classList.add('open'));
+
+  const closeOverlay = () => {
+    overlay.classList.remove('open');
+    window.removeEventListener('keydown', onKeyDown);
+    setTimeout(() => overlay.remove(), 300);
+  };
+
+  const onKeyDown = (ev) => {
+    if (ev.key === 'Escape') closeOverlay();
+  };
+
+  overlay.querySelector('.boom-close-btn')?.addEventListener('click', closeOverlay);
+  overlay.addEventListener('click', (ev) => {
+    if (ev.target === overlay) closeOverlay();
+  });
+  window.addEventListener('keydown', onKeyDown);
+
+  setTimeout(() => {
+    if (document.body.contains(overlay)) closeOverlay();
+  }, 6500);
+}
+
 function initContactForms() {
   const WHATSAPP_NUMBER = '917845488701';
+  const PENDING_KEY = 'vwPendingWhatsappReturn';
+  const MAX_RETURN_AGE_MS = 30 * 60 * 1000;
+
+  const readPending = () => {
+    try {
+      const raw = sessionStorage.getItem(PENDING_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (_) {
+      return null;
+    }
+  };
+
+  const writePending = (data) => {
+    try {
+      sessionStorage.setItem(PENDING_KEY, JSON.stringify(data));
+    } catch (_) {
+      // Ignore storage errors in restricted contexts
+    }
+  };
+
+  const clearPending = () => {
+    try {
+      sessionStorage.removeItem(PENDING_KEY);
+    } catch (_) {
+      // Ignore
+    }
+  };
+
+  const markLeftPage = () => {
+    const pending = readPending();
+    if (pending && !pending.left) {
+      pending.left = true;
+      writePending(pending);
+    }
+  };
+
+  const checkReturnedFromWhatsapp = () => {
+    if (document.visibilityState === 'hidden') return;
+    const pending = readPending();
+    if (!pending) return;
+
+    const elapsed = Date.now() - (pending.ts || 0);
+    if (elapsed > MAX_RETURN_AGE_MS) {
+      clearPending();
+      return;
+    }
+
+    if (pending.left || elapsed >= 1500) {
+      clearPending();
+      triggerPaperBoom(pending.name || '');
+    }
+  };
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') {
+      markLeftPage();
+    } else if (document.visibilityState === 'visible') {
+      checkReturnedFromWhatsapp();
+    }
+  });
+  window.addEventListener('blur', markLeftPage);
+  window.addEventListener('pagehide', markLeftPage);
+  window.addEventListener('focus', checkReturnedFromWhatsapp);
+  window.addEventListener('pageshow', checkReturnedFromWhatsapp);
+
+  // Also check on load in case mobile navigated back to the page
+  checkReturnedFromWhatsapp();
 
   document.querySelectorAll('[data-contact-form]').forEach((form) => {
     form.addEventListener('submit', (e) => {
@@ -756,6 +986,8 @@ function initContactForms() {
 
       const whatsappUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join('\n'))}`;
 
+      writePending({ name, ts: Date.now(), left: false });
+
       const submitBtn = form.querySelector('button[type="submit"]');
       const originalHTML = submitBtn?.innerHTML;
       if (submitBtn) {
@@ -769,6 +1001,7 @@ function initContactForms() {
 
       const popup = window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
       if (!popup) {
+        markLeftPage();
         window.location.href = whatsappUrl;
       }
 
