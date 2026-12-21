@@ -355,6 +355,14 @@ function initHeroParallax() {
   });
 
   const loop = () => {
+    if (isCoarsePointer || window.innerWidth <= 920) {
+      stage.style.transform = '';
+      if (portrait) portrait.style.transform = '';
+      if (motto) motto.style.transform = '';
+      requestAnimationFrame(loop);
+      return;
+    }
+
     curX = lerp(curX, targetX, 0.07);
     curY = lerp(curY, targetY, 0.07);
     const scrollOffset = clamp(window.scrollY * 0.12, 0, 48);
